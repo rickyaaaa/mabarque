@@ -36,6 +36,8 @@ Route::post('/overlay/{token}/obs', [\App\Http\Controllers\OverlayController::cl
     ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
     ->middleware('throttle:12,1');
 Route::get('/channels/{user:slug}', [StreamerProfileController::class, 'publicShow']);
+Route::get('/channels/{user:slug}/cover/{file}', [StreamerProfileController::class, 'cover'])
+    ->where('file', '[A-Za-z0-9._-]+')->name('channel.cover');
 Route::get('/channels/{user:slug}/vip-packages', [\App\Http\Controllers\PublicVipPackageController::class, 'index']);
 Route::get('/channels/{user:slug}/queue', [\App\Http\Controllers\PublicQueueController::class, 'show']);
 Route::get('/channels/{user:slug}/queue/search', [\App\Http\Controllers\PublicQueueController::class, 'search']);
@@ -58,6 +60,8 @@ Route::middleware(['auth', EnsureActiveBeta::class])->group(function (): void {
     Route::patch('/platform-connections/{platformConnection}/pause', [\App\Http\Controllers\PlatformConnectionController::class, 'pause']);
     Route::get('/donations', [\App\Http\Controllers\DonationDataController::class, 'donations']);
     Route::get('/live-sessions/archives', [\App\Http\Controllers\LiveSessionController::class, 'archives']);
+    Route::post('/profile/cover', [StreamerProfileController::class, 'uploadCover'])->middleware('throttle:10,1');
+    Route::delete('/profile/cover', [StreamerProfileController::class, 'deleteCover']);
     Route::post('/live-sessions', [\App\Http\Controllers\LiveSessionController::class, 'store']);
     Route::post('/live-sessions/{liveSession}/end', [\App\Http\Controllers\LiveSessionController::class, 'end']);
     Route::post('/live-sessions/{liveSession}/archive', [\App\Http\Controllers\LiveSessionController::class, 'archive']);

@@ -28,6 +28,10 @@ class UpdateStreamerProfileRequest extends FormRequest
             'avatar_initials' => ($initials = $clean('avatar_initials')) ? strtoupper($initials) : null,
             'profile_accent' => strtolower(trim((string) $this->input('profile_accent'))),
         ]);
+
+        if ($this->has('cover_position')) {
+            $this->merge(['cover_position' => strtolower(trim((string) $this->input('cover_position')))]);
+        }
     }
 
     public function rules(): array
@@ -44,6 +48,8 @@ class UpdateStreamerProfileRequest extends FormRequest
             'live_schedule' => ['nullable', 'string', 'max:32'],
             'avatar_initials' => ['nullable', 'string', 'regex:/^[A-Z0-9]{1,2}$/'],
             'profile_accent' => ['required', Rule::in(StreamerProfileService::ACCENTS)],
+            // Opsional supaya klien lama (tanpa field ini) tetap valid; posisi lama dipertahankan.
+            'cover_position' => ['sometimes', Rule::in(User::COVER_POSITIONS)],
         ];
     }
 
@@ -56,6 +62,7 @@ class UpdateStreamerProfileRequest extends FormRequest
             'slug.unique' => 'Alamat ini sudah dipakai streamer lain.',
             'avatar_initials.regex' => 'Inisial maksimal 2 huruf atau angka.',
             'profile_accent.in' => 'Pilih salah satu warna aksen yang tersedia.',
+            'cover_position.in' => 'Pilih fokus sampul: atas, tengah, atau bawah.',
         ];
     }
 }

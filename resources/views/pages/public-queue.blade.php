@@ -46,6 +46,13 @@
         </div>
       </header>
 
+      @if ($channel['cover_url'])
+        {{-- Foto sampul channel (diatur streamer di halaman Profil). Di atas lipatan → tidak lazy. --}}
+        <figure class="public-cover is-{{ $channel['cover_position'] }}">
+          <img src="{{ $channel['cover_url'] }}" alt="Sampul channel {{ $channel['channel_name'] }}" width="2048" height="512" decoding="async" fetchpriority="high" />
+        </figure>
+      @endif
+
       <section class="public-intro">
         <div>
           <p class="eyebrow">Antrean VIP publik</p>

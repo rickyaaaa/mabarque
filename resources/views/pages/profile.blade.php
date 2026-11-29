@@ -76,6 +76,27 @@
             </fieldset>
 
             <fieldset>
+              <legend class="panel-heading"><span><span class="eyebrow">Halaman penonton</span><span class="legend-title">Foto sampul</span></span></legend>
+              <div class="cover-preview is-center" id="cover-preview">
+                <img id="cover-image" alt="Pratinjau foto sampul" hidden />
+                <span class="cover-empty" id="cover-empty">Belum ada sampul — halaman penonton tampil tanpa banner.</span>
+              </div>
+              <div class="cover-actions">
+                <input class="sr-only" id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true" />
+                <button class="button button-outline" id="cover-pick" type="button" aria-describedby="cover-help">Pilih gambar</button>
+                <button class="button button-outline" id="cover-remove" type="button" hidden>Hapus sampul</button>
+              </div>
+              <p class="field-help" id="cover-help">Disarankan 2048×512 px · JPG, PNG, atau WEBP · maks 5 MB. Langsung tersimpan begitu dipilih.</p>
+              <p class="field-help cover-status" id="cover-status" role="status" aria-live="polite"></p>
+              <p class="field-label" id="cover-position-label">Fokus gambar <span>(bagian yang tetap terlihat saat banner dipotong)</span></p>
+              <div class="accent-options cover-position" role="radiogroup" aria-labelledby="cover-position-label">
+                <label><input type="radio" name="cover_position" value="top" /><span>Atas</span></label>
+                <label><input type="radio" name="cover_position" value="center" checked /><span>Tengah</span></label>
+                <label><input type="radio" name="cover_position" value="bottom" /><span>Bawah</span></label>
+              </div>
+            </fieldset>
+
+            <fieldset>
               <legend class="panel-heading"><span><span class="eyebrow">Akun</span><span class="legend-title">Login</span></span></legend>
               <label class="field-label" for="profile-email">Email login <span>(tidak tampil publik)</span></label>
               <input class="field-input" id="profile-email" type="email" value="{{ auth()->user()->email }}" readonly aria-describedby="email-help" />
@@ -104,6 +125,7 @@
             <div class="preview-frame" id="preview-public" role="tabpanel" aria-labelledby="tab-public">
               <div class="mini-browser"><i></i><i></i><i></i><code id="preview-url" data-public-domain="{{ config('app.public_domain') }}">{{ config('app.public_domain') }}/{{ auth()->user()?->slug }}</code></div>
               <div class="mini-public">
+                <div class="mini-cover is-center" id="mini-cover" hidden><img alt="" /></div>
                 <span class="mini-live"><i></i>Live sekarang</span>
                 <div class="mini-identity">
                   <div class="mini-avatar" data-preview="initials">AR</div>

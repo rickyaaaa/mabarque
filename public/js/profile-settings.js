@@ -1,6 +1,8 @@
 // Pengaturan profil streamer: data dari GET /api/profile, disimpan lewat PUT /api/profile,
 // dengan pratinjau langsung halaman publik + overlay OBS. Ketersediaan slug dicek server saat menyimpan.
-const PROFILE_KEYS = ["channel_name", "slug", "tagline", "main_role", "live_schedule", "avatar_initials", "profile_accent"];
+const PROFILE_KEYS = ["channel_name", "slug", "tagline", "main_role", "live_schedule", "avatar_initials", "profile_accent", "cover_position"];
+const COVER_MAX_BYTES = 5 * 1024 * 1024;
+const COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ROLE_LABELS = { jungler: "Jungler", roamer: "Roamer", mid: "Mid Lane", gold: "Gold Lane", exp: "EXP Lane", flex: "Flex" };
 
 const form = document.querySelector("#profile-form");
@@ -19,6 +21,17 @@ const slugStatus = document.querySelector("#slug-status");
 const profileError = document.querySelector("#profile-error");
 const toast = document.querySelector("#profile-toast");
 let saved = null;
+let coverUrl = null; // sampul tersimpan di server (diunggah langsung, terpisah dari tombol Simpan profil)
+const cover = {
+  file: document.querySelector("#cover-file"),
+  pick: document.querySelector("#cover-pick"),
+  remove: document.querySelector("#cover-remove"),
+  preview: document.querySelector("#cover-preview"),
+  image: document.querySelector("#cover-image"),
+  empty: document.querySelector("#cover-empty"),
+  status: document.querySelector("#cover-status"),
+  mini: document.querySelector("#mini-cover"),
+};
 
 /** Samakan bentuk data server (null) dengan nilai form (string kosong) supaya deteksi perubahan akurat. */
 function normalize(profile) {
@@ -27,6 +40,7 @@ function normalize(profile) {
   if (!form.querySelector(`input[name="profile_accent"][value="${result.profile_accent}"]`)) {
     result.profile_accent = form.querySelector('input[name="profile_accent"]').value;
   }
+  if (!["top", "center", "bottom"].includes(result.cover_position)) result.cover_position = "center";
   return result;
 }
 
@@ -50,12 +64,14 @@ function readForm() {
     live_schedule: fields.live_schedule.value.trim(),
     avatar_initials: fields.avatar_initials.value.trim().toUpperCase(),
     profile_accent: form.querySelector('input[name="profile_accent"]:checked').value,
+    cover_position: form.querySelector('input[name="cover_position"]:checked').value,
   };
 }
 
 function fillForm(profile) {
   Object.entries(fields).forEach(([key, input]) => { input.value = profile[key]; });
   form.querySelector(`input[name="profile_accent"][value="${profile.profile_accent}"]`).checked = true;
+  form.querySelector(`input[name="cover_position"][value="${profile.cover_position}"]`).checked = true;
 }
 
 function validateSlug(slug) {
@@ -81,7 +97,65 @@ function renderPreview(profile) {
   document.querySelector(".preview-panel").style.setProperty("--profile-accent", profile.profile_accent);
   document.querySelector("#avatar-preview").style.background = profile.profile_accent;
   document.querySelector("#channel-name-count").textContent = fields.channel_name.value.length;
+  renderCover(profile.cover_position);
 }
+
+/** Sampul di blok pengaturan & pratinjau halaman publik, dengan fokus (atas/tengah/bawah) yang dipilih. */
+function renderCover(position) {
+  [cover.preview, cover.mini].forEach((el) => {
+    el.classList.remove("is-top", "is-center", "is-bottom");
+    el.classList.add(`is-${position || "center"}`);
+  });
+  cover.image.hidden = !coverUrl;
+  cover.empty.hidden = Boolean(coverUrl);
+  cover.remove.hidden = !coverUrl;
+  cover.mini.hidden = !coverUrl;
+  if (coverUrl) {
+    cover.image.src = coverUrl;
+    cover.mini.querySelector("img").src = coverUrl;
+  }
+}
+
+function setCoverStatus(message, isError = false) {
+  cover.status.textContent = message;
+  cover.status.classList.toggle("is-error", isError);
+}
+
+cover.pick.addEventListener("click", () => cover.file.click());
+
+cover.file.addEventListener("change", async () => {
+  const file = cover.file.files[0];
+  cover.file.value = "";
+  if (!file) return;
+  if (!COVER_TYPES.includes(file.type)) return setCoverStatus("Format gambar harus JPG, PNG, atau WEBP.", true);
+  if (file.size > COVER_MAX_BYTES) return setCoverStatus("Gambar maksimal 5 MB.", true);
+
+  const body = new FormData();
+  body.append("cover", file);
+  cover.pick.disabled = true;
+  setCoverStatus("Mengunggah sampul…");
+  const result = await MQApi.upload("/api/profile/cover", body);
+  cover.pick.disabled = false;
+
+  if (!result.ok) return setCoverStatus(MQApi.firstError(result, "Gagal mengunggah sampul."), true);
+  coverUrl = result.data.cover_url;
+  setCoverStatus("");
+  renderCover(readForm().cover_position);
+  showToast(result.message || "Foto sampul disimpan.");
+});
+
+cover.remove.addEventListener("click", async () => {
+  if (!window.confirm("Hapus foto sampul? Halaman penonton akan tampil tanpa banner.")) return;
+  cover.remove.disabled = true;
+  const result = await MQApi.del("/api/profile/cover");
+  cover.remove.disabled = false;
+
+  if (!result.ok) return setCoverStatus(MQApi.firstError(result, "Gagal menghapus sampul."), true);
+  coverUrl = null;
+  setCoverStatus("");
+  renderCover(readForm().cover_position);
+  showToast(result.message || "Foto sampul dihapus.");
+});
 
 function update() {
   if (saved === null) return;
@@ -188,6 +262,7 @@ tabs.forEach((tab, index) => {
     return;
   }
 
+  coverUrl = result.data.cover_url || null;
   saved = normalize(result.data);
   fillForm(saved);
   update();

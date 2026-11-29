@@ -95,3 +95,16 @@
   .preview-tabs { width: 100%; }
   .preview-tabs button { flex: 1; }
 }
+
+/* Foto sampul halaman penonton (diunggah langsung; fokus atas/tengah/bawah = object-position). */
+.cover-preview { position: relative; display: grid; place-items: center; overflow: hidden; margin-bottom: 12px; aspect-ratio: 4 / 1; background: var(--v-sunk, #f6f5ef); border: 3px dashed var(--line); }
+.cover-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.cover-empty { padding: 8px 12px; color: var(--v-muted, var(--muted)); background: var(--v-panel, #fff); border: 2px solid var(--line); font-size: 12px; font-weight: 700; text-align: center; }
+.cover-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.cover-status.is-error { color: var(--v-danger, #d8341b); font-weight: 700; }
+.cover-position span::before { display: none; }
+.cover-position span { padding-left: 12px; }
+.mini-cover { overflow: hidden; margin: -16px -16px 14px; aspect-ratio: 4 / 1; border-bottom: 3px solid var(--line); }
+.mini-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.cover-preview.is-top img, .mini-cover.is-top img { object-position: 50% 0%; }
+.cover-preview.is-bottom img, .mini-cover.is-bottom img { object-position: 50% 100%; }

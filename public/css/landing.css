@@ -167,7 +167,7 @@
 .lp-coldw-card span { color: var(--lp-muted); font-size: .8rem; font-weight: 650; }
 .lp-coldw-card .lp-button { width: fit-content; min-height: 2.55rem; margin-top: .55rem; padding: .45rem .7rem; font-size: .78rem; }
 .lp-coldw-example { min-width: 0; overflow: hidden; }
-.lp-coldw-example > img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: center; }
+.lp-coldw-example > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: center; }
 .lp-coldw-example > p { padding: .75rem .95rem .85rem; color: var(--lp-muted); font-size: .82rem; }
 
 .lp-process { color: var(--lp-white); background: var(--lp-ink); }
@@ -263,3 +263,19 @@
   .lp-members { grid-template-columns: minmax(0, 1fr); }
   .lp-hero h1 { font-size: 2.25rem; }
 }
+
+/* Dua cuplikan live ColdW bertumpuk di kolom kanan; cuplikan lobby berupa strip lebar (crop kamera + overlay). */
+.lp-coldw-gallery { display: grid; gap: 1.1rem; min-width: 0; }
+.lp-coldw-example.is-strip > img { aspect-ratio: 2000 / 586; }
+
+/* Testimoni (tampil hanya bila owner mengisi kutipan asli). */
+.lp-testimonial { margin: 1.4rem 0 0; padding: 1.1rem 1.15rem; border: 3px solid var(--lp-ink); background: var(--lp-white); box-shadow: 4px 4px 0 var(--lp-ink); }
+.lp-testimonial blockquote { margin: 0; }
+.lp-testimonial blockquote p { font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
+.lp-testimonial figcaption { display: grid; gap: .1rem; margin-top: .75rem; }
+.lp-testimonial figcaption strong { font-weight: 850; }
+.lp-testimonial figcaption span { color: var(--lp-muted); font-size: .8rem; font-weight: 650; }
+.lp-testimonial-stats { display: flex; flex-wrap: wrap; gap: .6rem; margin: .9rem 0 0; }
+.lp-testimonial-stats div { display: grid; padding: .5rem .7rem; border: 2px solid var(--lp-ink); background: var(--lp-accent); }
+.lp-testimonial-stats dt { order: 2; font-size: .72rem; font-weight: 700; }
+.lp-testimonial-stats dd { order: 1; margin: 0; font-size: 1.3rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }

@@ -4,6 +4,8 @@
   const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? "";
 
   async function request(method, url, body) {
+    // FormData (upload file): biarkan browser mengisi Content-Type multipart beserta boundary-nya.
+    const isForm = typeof FormData !== "undefined" && body instanceof FormData;
     let response;
     try {
       response = await fetch(url, {
@@ -13,9 +15,9 @@
           Accept: "application/json",
           "X-Requested-With": "XMLHttpRequest",
           "X-CSRF-TOKEN": csrfToken(),
-          ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+          ...(body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
       });
     } catch (error) {
       return { ok: false, status: 0, data: null, errors: {}, message: "Tidak bisa terhubung ke server. Cek koneksi internet kamu." };
@@ -33,6 +35,8 @@
 
     if (response.status === 419) {
       result.message = "Sesi halaman kedaluwarsa. Muat ulang halaman lalu coba lagi.";
+    } else if (response.status === 413) {
+      result.message = "File terlalu besar untuk diunggah.";
     } else if (response.status === 429 && !result.message) {
       result.message = "Terlalu banyak percobaan. Tunggu sebentar.";
     } else if (response.status >= 500) {
@@ -54,6 +58,7 @@
     put: (url, body = {}) => request("PUT", url, body),
     patch: (url, body = {}) => request("PATCH", url, body),
     del: (url) => request("DELETE", url),
+    upload: (url, formData) => request("POST", url, formData),
     firstError,
   };
 })();

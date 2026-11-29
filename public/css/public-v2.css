@@ -104,3 +104,10 @@ body.public-body.ui-v2 .eyebrow { margin: 0 0 6px; color: var(--v-muted); font-s
   .ui-v2 .public-summary article { padding: 10px; box-shadow: var(--v-shadow-sm); }
   .ui-v2 .public-current, .ui-v2 .public-packages, .ui-v2 .public-joki, .ui-v2 .public-queue-panel { box-shadow: var(--v-shadow-sm); }
 }
+
+/* Foto sampul channel (banner ala YouTube). Tanpa teks di atas gambar → kontras tidak bergantung isi foto. */
+.ui-v2 .public-cover { margin: 22px 0 0; overflow: hidden; background: var(--v-sunk); border: 3px solid var(--v-line); box-shadow: var(--v-shadow); aspect-ratio: 4 / 1; }
+.ui-v2 .public-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+.ui-v2 .public-cover.is-top img { object-position: 50% 0%; }
+.ui-v2 .public-cover.is-bottom img { object-position: 50% 100%; }
+@media (max-width: 640px) { .ui-v2 .public-cover { margin-top: 16px; aspect-ratio: 16 / 7; } }

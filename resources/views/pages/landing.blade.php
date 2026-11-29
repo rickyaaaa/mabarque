@@ -85,6 +85,16 @@
             </figure>
         </section>
 
+        @php
+            // Testimoni ColdW — diisi owner SETELAH ColdW mengizinkan. Kutipan kosong = blok tidak tampil.
+            // Jangan mengarang kutipan/angka. Contoh angka: ['nilai' => '299', 'label' => 'match bulan ini'].
+            $testimonial = [
+                'quote' => '',
+                'name' => 'ColdW',
+                'role' => 'Streamer Mobile Legends · @ColdW6',
+                'stats' => [],
+            ];
+        @endphp
         <section class="lp-social-proof" aria-labelledby="social-proof-title">
             <div class="lp-shell lp-social-proof-inner lp-section">
                 <div class="lp-social-proof-copy">
@@ -98,12 +108,32 @@
                             <a class="lp-button lp-primary" href="https://www.youtube.com/@ColdW6" target="_blank" rel="noopener">Lihat channel YouTube @include('partials.icon', ['name' => 'arrow-right', 'size' => 16])</a>
                         </div>
                     </article>
+                    @if (trim($testimonial['quote']) !== '')
+                        <figure class="lp-testimonial">
+                            <blockquote><p>“{{ $testimonial['quote'] }}”</p></blockquote>
+                            <figcaption><strong>{{ $testimonial['name'] }}</strong><span>{{ $testimonial['role'] }}</span></figcaption>
+                            @if ($testimonial['stats'] !== [])
+                                <dl class="lp-testimonial-stats">
+                                    @foreach ($testimonial['stats'] as $stat)
+                                        <div><dt>{{ $stat['label'] }}</dt><dd>{{ $stat['nilai'] }}</dd></div>
+                                    @endforeach
+                                </dl>
+                            @endif
+                        </figure>
+                    @endif
                 </div>
-                <figure class="lp-preview lp-coldw-example">
-                    <figcaption class="lp-preview-bar"><span>Contoh penggunaan di live</span><span>Contoh tampilan</span></figcaption>
-                    <img src="{{ \App\Support\Asset::url('images/coldw-live-example.png') }}" width="1920" height="1080" alt="Cuplikan live ColdW yang menampilkan party, skor Win dan Lose, paket Mabar VIP, serta layanan lain di overlay OBS" loading="lazy" decoding="async" />
-                    <p>Party, skor Win / Lose, paket Mabar VIP, dan layanan lain tampil di overlay OBS.</p>
-                </figure>
+                <div class="lp-coldw-gallery">
+                    <figure class="lp-preview lp-coldw-example">
+                        <figcaption class="lp-preview-bar"><span>Pilih hero</span><span>Cuplikan live ColdW</span></figcaption>
+                        <img src="{{ \App\Support\Asset::url('images/coldw-live-example.png') }}" width="1920" height="1080" alt="Cuplikan live ColdW saat pilih hero: skor Win dan Lose, pemain yang sedang main, dan paket Mabar VIP di overlay OBS" loading="lazy" decoding="async" />
+                        <p>Pilih hero — skor Win / Lose dan paket Mabar VIP tampil di overlay.</p>
+                    </figure>
+                    <figure class="lp-preview lp-coldw-example is-strip">
+                        <figcaption class="lp-preview-bar"><span>Lobby</span><span>Cuplikan live ColdW</span></figcaption>
+                        <img src="{{ \App\Support\Asset::url('images/coldw-live-lobby.webp') }}" width="2000" height="586" alt="Cuplikan live ColdW di lobby: kamera streamer, skor Win dan Lose, dua pemain yang sedang main beserta sisa game, dan paket Mabar VIP di overlay OBS" loading="lazy" decoding="async" />
+                        <p>Lobby — party dan sisa game tiap pemain tampil otomatis.</p>
+                    </figure>
+                </div>
             </div>
         </section>
 

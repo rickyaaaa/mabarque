@@ -57,9 +57,14 @@ class User extends Authenticatable
         'live_schedule',
         'avatar_initials',
         'profile_accent',
+        'cover_position',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    /** Titik fokus vertikal foto sampul saat dipotong (object-position). */
+    public const COVER_POSITIONS = ['top', 'center', 'bottom'];
+
+    // cover_image = path internal di disk "local"; ke luar hanya lewat URL route (StreamerProfileService::coverUrl).
+    protected $hidden = ['password', 'remember_token', 'cover_image'];
 
     protected $attributes = [
         'role' => self::ROLE_STREAMER,

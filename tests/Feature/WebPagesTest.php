@@ -32,7 +32,11 @@ class WebPagesTest extends TestCase
             ->assertSee('ColdW menggunakan Mabarku')
             ->assertSee('href="https://www.youtube.com/@ColdW6"', false)
             ->assertSee('images/coldw-profile.png', false)
-            ->assertSee('images/coldw-live-example.png', false);
+            ->assertSee('images/coldw-live-example.png', false)
+            ->assertSee('images/coldw-live-lobby.webp', false) // cuplikan kedua (crop kamera + overlay)
+            ->assertDontSee('lp-testimonial', false); // testimoni tersembunyi sampai owner mengisi kutipan asli
+
+        $this->assertFileExists(public_path('images/coldw-live-lobby.webp'));
     }
 
     public function test_guest_pages_render_with_csrf_and_api_helper(): void
