@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Route;
  * Satu login (/login) untuk semua; setelah masuk, tiap peran diarahkan ke areanya (User::homePath()).
  */
 
-Route::get('/', fn () => Auth::check() ? redirect(Auth::user()->homePath()) : view('pages.landing'));
+// Landing selalu bisa dibuka (juga saat login); tombolnya menyesuaikan status login (lihat landing.blade.php).
+Route::view('/', 'pages.landing');
 
 // ── Tamu ────────────────────────────────────────────────────────────────
 Route::middleware('guest')->group(function (): void {

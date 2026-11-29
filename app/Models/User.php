@@ -63,8 +63,8 @@ class User extends Authenticatable
     /** Titik fokus vertikal foto sampul saat dipotong (object-position). */
     public const COVER_POSITIONS = ['top', 'center', 'bottom'];
 
-    // cover_image = path internal di disk "local"; ke luar hanya lewat URL route (StreamerProfileService::coverUrl).
-    protected $hidden = ['password', 'remember_token', 'cover_image'];
+    // cover_image & avatar_image = path internal di disk "local"; ke luar hanya lewat URL route (StreamerProfileService::imageUrl).
+    protected $hidden = ['password', 'remember_token', 'cover_image', 'avatar_image'];
 
     protected $attributes = [
         'role' => self::ROLE_STREAMER,
@@ -156,6 +156,16 @@ class User extends Authenticatable
     }
 
     /** Halaman tujuan setelah login: Super Admin ke panel admin, streamer ke workspace-nya. */
+    /** Label tombol menuju homePath(), mis. di landing saat user sudah login. */
+    public function homeLabel(): string
+    {
+        return match (true) {
+            $this->isSuperAdmin() => 'Buka panel admin',
+            $this->hasActiveBeta() => 'Buka dashboard',
+            default => 'Buka akun',
+        };
+    }
+
     public function homePath(): string
     {
         return match (true) {

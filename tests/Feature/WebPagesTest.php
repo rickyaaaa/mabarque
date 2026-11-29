@@ -21,8 +21,25 @@ class WebPagesTest extends TestCase
             ->assertSee('Viewer bisa cek sisa game sendiri')
             ->assertSee('href="/signup"', false)
             ->assertSee('href="/login"', false);
-        $this->actingAs(User::factory()->create())->get('/')->assertRedirect('/live-session');
-        $this->actingAs(User::factory()->pending()->create())->get('/')->assertRedirect('/account');
+    }
+
+    /** Landing selalu bisa dibuka; saat login tombolnya menuju halaman kerja masing-masing (bukan Masuk/Daftar). */
+    public function test_landing_is_visible_when_logged_in_with_home_button(): void
+    {
+        foreach ([
+            [User::factory()->create(), '/live-session', 'Buka dashboard'],
+            [User::factory()->pending()->create(), '/account', 'Buka akun'],
+            [User::factory()->superAdmin()->create(), '/admin', 'Buka panel admin'],
+        ] as [$user, $home, $label]) {
+            $this->actingAs($user)->get('/')->assertOk()
+                ->assertSee('Kelola giliran')
+                ->assertSee($label)
+                ->assertSee('href="'.$home.'"', false)
+                ->assertDontSee('href="/signup"', false)
+                ->assertDontSee('href="/login"', false)
+                ->assertDontSee('Sudah punya akun? Masuk');
+            auth()->logout();
+        }
     }
 
     public function test_landing_shows_coldw_social_proof(): void

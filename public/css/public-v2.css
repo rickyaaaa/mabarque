@@ -111,3 +111,11 @@ body.public-body.ui-v2 .eyebrow { margin: 0 0 6px; color: var(--v-muted); font-s
 .ui-v2 .public-cover.is-top img { object-position: 50% 0%; }
 .ui-v2 .public-cover.is-bottom img { object-position: 50% 100%; }
 @media (max-width: 640px) { .ui-v2 .public-cover { margin-top: 16px; aspect-ratio: 16 / 7; } }
+
+/* Foto avatar channel: logo kecil di header + avatar besar di samping judul (hanya bila ada foto). */
+.ui-v2 .public-brand .brand-mark.has-photo { overflow: hidden; padding: 0; }
+.ui-v2 .public-brand .brand-mark.has-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ui-v2 .public-intro-main.has-avatar { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; align-items: center; }
+.ui-v2 .public-intro-main.has-avatar > :not(.public-avatar) { grid-column: 2; }
+.ui-v2 .public-avatar { grid-column: 1; grid-row: 1 / span 4; align-self: center; width: 88px; height: 88px; object-fit: cover; background: var(--v-sunk); border: 3px solid var(--v-line); box-shadow: var(--v-shadow); }
+@media (max-width: 640px) { .ui-v2 .public-intro-main.has-avatar { column-gap: 14px; } .ui-v2 .public-avatar { width: 64px; height: 64px; } }

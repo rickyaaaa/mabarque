@@ -36,7 +36,10 @@
         @endif
 
         <section class="profile-hero">
-          <div class="profile-avatar" style="background: {{ $user->profile_accent }}">{{ $user->avatar_initials_label }}</div>
+          @php
+              $avatarUrl = app(\App\Services\StreamerProfileService::class)->avatarUrl($user);
+          @endphp
+          <div @class(['profile-avatar', 'has-photo' => $avatarUrl]) style="background: {{ $user->profile_accent }}">@if ($avatarUrl)<img src="{{ $avatarUrl }}" alt="Foto {{ $user->channel_name }}" decoding="async" />@else{{ $user->avatar_initials_label }}@endif</div>
           <div class="profile-identity">
             <span class="profile-status"><i></i>{{ $betaLabel }}</span>
             <h2>{{ $user->channel_name }}</h2>

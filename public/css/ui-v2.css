@@ -680,3 +680,7 @@ html[data-theme="dark"] body.ui-v2 select,
 html[data-theme="dark"] body.ui-v2 textarea { color: var(--v-ink); background-color: var(--v-sunk); }
 html[data-theme="dark"] body.ui-v2 .switch-track { background: #454d43; }
 html[data-theme="dark"] body.ui-v2 .qb-page:disabled { color: #8a9380; border-color: #4b5449; }
+
+/* Foto avatar di hero halaman Akun (tanpa foto: kotak inisial seperti biasa). */
+body.ui-v2 .profile-avatar.has-photo { overflow: hidden; padding: 0; }
+body.ui-v2 .profile-avatar.has-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }

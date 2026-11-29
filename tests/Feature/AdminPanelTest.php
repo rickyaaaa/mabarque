@@ -32,7 +32,7 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs(User::factory()->superAdmin()->create());
 
-        $this->get('/')->assertRedirect('/admin');
+        $this->get('/')->assertOk()->assertSee('Buka panel admin'); // landing tetap bisa dibuka
         $this->get('/login')->assertRedirect('/admin');
         foreach (['/dashboard', '/live-session', '/donations', '/account', '/profile'] as $page) {
             $this->get($page)->assertRedirect('/admin');

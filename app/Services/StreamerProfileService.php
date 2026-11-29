@@ -34,16 +34,23 @@ class StreamerProfileService
     }
 
     /**
-     * Ganti foto sampul. Disimpan di disk "local" (bukan "public": storage:link gagal di Hostinger) dan
-     * disajikan lewat route StreamerProfileController::cover. Nama file acak, jadi ganti gambar = URL baru.
+     * Gambar profil yang bisa diganti streamer: kolom path, folder penyimpanan, dan nama route sajiannya.
+     * Disimpan di disk "local" (bukan "public": storage:link gagal di Hostinger) dan disajikan lewat
+     * StreamerProfileController::image. Nama file acak → ganti gambar = URL baru (aman di-cache immutable).
      */
-    public function replaceCover(User $user, UploadedFile $file): User
-    {
-        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
-        $path = $file->storeAs('profile-covers', $user->id.'-'.Str::lower(Str::random(20)).'.'.$extension, 'local');
-        $old = $user->cover_image;
+    public const IMAGES = [
+        'cover' => ['column' => 'cover_image', 'folder' => 'profile-covers', 'route' => 'channel.cover'],
+        'avatar' => ['column' => 'avatar_image', 'folder' => 'profile-avatars', 'route' => 'channel.avatar'],
+    ];
 
-        $user->forceFill(['cover_image' => $path])->save();
+    public function replaceImage(User $user, string $kind, UploadedFile $file): User
+    {
+        ['column' => $column, 'folder' => $folder] = self::IMAGES[$kind];
+        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
+        $path = $file->storeAs($folder, $user->id.'-'.Str::lower(Str::random(20)).'.'.$extension, 'local');
+        $old = $user->{$column};
+
+        $user->forceFill([$column => $path])->save();
 
         if ($old && $old !== $path) {
             Storage::disk('local')->delete($old);
@@ -52,23 +59,61 @@ class StreamerProfileService
         return $user->refresh();
     }
 
-    public function removeCover(User $user): User
+    public function removeImage(User $user, string $kind): User
     {
-        if ($user->cover_image) {
-            Storage::disk('local')->delete($user->cover_image);
+        $column = self::IMAGES[$kind]['column'];
+
+        if ($user->{$column}) {
+            Storage::disk('local')->delete($user->{$column});
         }
 
-        $user->forceFill(['cover_image' => null])->save();
+        $user->forceFill([$column => null])->save();
 
         return $user->refresh();
     }
 
-    /** URL publik sampul (null bila tidak ada) — tidak pernah membocorkan path internal. */
+    /**
+     * URL publik gambar, atau null bila tidak ada. Juga null bila halaman publik tidak tampil (akun pending/
+     * nonaktif): route sajian menolak akun itu, jadi URL-nya hanya akan menjadi gambar rusak.
+     */
+    public function imageUrl(User $user, string $kind): ?string
+    {
+        ['column' => $column, 'route' => $route] = self::IMAGES[$kind];
+
+        // File yang hilang dari disk (mis. terhapus manual) → anggap tidak ada, jangan pasang gambar rusak.
+        return $user->{$column} && $this->isPublic($user) && Storage::disk('local')->exists($user->{$column})
+            ? route($route, ['user' => $user->slug, 'file' => basename($user->{$column})])
+            : null;
+    }
+
+    /** Path file gambar yang boleh disajikan untuk nama file tertentu, atau null (→ 404). */
+    public function servableImagePath(User $user, string $kind, string $file): ?string
+    {
+        $path = $user->{self::IMAGES[$kind]['column']};
+
+        return $this->isPublic($user) && $path !== null && basename($path) === $file && Storage::disk('local')->exists($path)
+            ? Storage::disk('local')->path($path)
+            : null;
+    }
+
+    public function replaceCover(User $user, UploadedFile $file): User
+    {
+        return $this->replaceImage($user, 'cover', $file);
+    }
+
+    public function removeCover(User $user): User
+    {
+        return $this->removeImage($user, 'cover');
+    }
+
     public function coverUrl(User $user): ?string
     {
-        return $user->cover_image
-            ? route('channel.cover', ['user' => $user->slug, 'file' => basename($user->cover_image)])
-            : null;
+        return $this->imageUrl($user, 'cover');
+    }
+
+    public function avatarUrl(User $user): ?string
+    {
+        return $this->imageUrl($user, 'avatar');
     }
 
     public function coverPosition(User $user): string
@@ -103,6 +148,7 @@ class StreamerProfileService
             'beta_status' => $user->beta_status,
             'cover_url' => $this->coverUrl($user),
             'cover_position' => $this->coverPosition($user),
+            'avatar_url' => $this->avatarUrl($user),
         ];
     }
 
@@ -121,6 +167,7 @@ class StreamerProfileService
             'accent' => $user->profile_accent,
             'cover_url' => $this->coverUrl($user),
             'cover_position' => $this->coverPosition($user),
+            'avatar_url' => $this->avatarUrl($user),
             'is_live' => $active !== null,
             'live_since' => $active?->started_at,
         ];

@@ -39,7 +39,7 @@
   <body class="public-body ui-v2" data-channel-id="{{ $channel['slug'] }}" style="--channel-accent: {{ $channel['accent'] }}">
     <main class="public-shell">
       <header class="public-header">
-        <a class="public-brand" href="/{{ $channel['slug'] }}"><span class="brand-mark" aria-hidden="true">{{ $channel['avatar_initials'] }}</span><span>{{ $channel['channel_name'] }}</span></a>
+        <a class="public-brand" href="/{{ $channel['slug'] }}"><span @class(['brand-mark', 'has-photo' => $channel['avatar_url']]) aria-hidden="true">@if ($channel['avatar_url'])<img src="{{ $channel['avatar_url'] }}" alt="" width="40" height="40" decoding="async" />@else{{ $channel['avatar_initials'] }}@endif</span><span>{{ $channel['channel_name'] }}</span></a>
         <div class="public-header-actions">
           <span @class(['public-live-badge', 'is-offline' => ! $isLive]) id="live-badge" role="status" aria-live="polite"><i></i><span id="live-label">{{ $isLive ? 'Live sekarang' : 'Belum live' }}</span></span>
           <button class="button button-light button-small" id="share-queue" type="button">↗ Bagikan antrean</button>
@@ -54,7 +54,11 @@
       @endif
 
       <section class="public-intro">
-        <div>
+        <div @class(['public-intro-main', 'has-avatar' => $channel['avatar_url']])>
+          @if ($channel['avatar_url'])
+            {{-- Foto avatar besar ala channel YouTube (hanya bila streamer mengunggah foto). --}}
+            <img class="public-avatar" src="{{ $channel['avatar_url'] }}" alt="Foto {{ $channel['channel_name'] }}" width="88" height="88" decoding="async" />
+          @endif
           <p class="eyebrow">Antrean VIP publik</p>
           <h1>Sesi mabar<br /><span>{{ $channel['channel_name'] }}</span></h1>
           <p class="public-meta" id="session-meta">

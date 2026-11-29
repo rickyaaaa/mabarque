@@ -59,12 +59,19 @@
             <fieldset>
               <legend class="panel-heading"><span><span class="eyebrow">Tampilan</span><span class="legend-title">Avatar &amp; warna</span></span></legend>
               <div class="avatar-row">
-                <div class="profile-avatar" id="avatar-preview" aria-hidden="true">AR</div>
+                <div class="profile-avatar" id="avatar-preview" aria-hidden="true"><span data-preview="initials">AR</span><img alt="" hidden /></div>
                 <div>
-                  <label class="field-label" for="profile-initials">Inisial avatar</label>
+                  <label class="field-label" for="profile-initials">Inisial avatar <span>(tampil bila belum ada foto)</span></label>
                   <input class="field-input initials-input" id="profile-initials" name="avatar_initials" maxlength="2" autocomplete="off" />
                 </div>
               </div>
+              <div class="cover-actions avatar-actions">
+                <input class="sr-only" id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true" />
+                <button class="button button-outline" id="avatar-pick" type="button" aria-describedby="avatar-help">Pilih foto</button>
+                <button class="button button-outline" id="avatar-remove" type="button" hidden>Hapus foto</button>
+              </div>
+              <p class="field-help" id="avatar-help">Persegi, disarankan 512×512 px · JPG, PNG, atau WEBP · maks 2 MB. Langsung tersimpan begitu dipilih.</p>
+              <p class="field-help cover-status" id="avatar-status" role="status" aria-live="polite"></p>
               <p class="field-label" id="accent-label">Warna aksen</p>
               <div class="accent-options" role="radiogroup" aria-labelledby="accent-label">
                 <label><input type="radio" name="profile_accent" value="#f8a917" checked /><span style="--swatch:#f8a917">Oranye</span></label>
@@ -128,7 +135,7 @@
                 <div class="mini-cover is-center" id="mini-cover" hidden><img alt="" /></div>
                 <span class="mini-live"><i></i>Live sekarang</span>
                 <div class="mini-identity">
-                  <div class="mini-avatar" data-preview="initials">AR</div>
+                  <div class="mini-avatar" id="mini-avatar"><span data-preview="initials">AR</span><img alt="" hidden /></div>
                   <div>
                     <p class="mini-eyebrow">Antrean VIP publik</p>
                     <h3>Sesi mabar<br /><span data-preview="channel">Andra Rizky</span></h3>

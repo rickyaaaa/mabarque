@@ -1,8 +1,7 @@
 // Pengaturan profil streamer: data dari GET /api/profile, disimpan lewat PUT /api/profile,
 // dengan pratinjau langsung halaman publik + overlay OBS. Ketersediaan slug dicek server saat menyimpan.
 const PROFILE_KEYS = ["channel_name", "slug", "tagline", "main_role", "live_schedule", "avatar_initials", "profile_accent", "cover_position"];
-const COVER_MAX_BYTES = 5 * 1024 * 1024;
-const COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ROLE_LABELS = { jungler: "Jungler", roamer: "Roamer", mid: "Mid Lane", gold: "Gold Lane", exp: "EXP Lane", flex: "Flex" };
 
 const form = document.querySelector("#profile-form");
@@ -21,17 +20,15 @@ const slugStatus = document.querySelector("#slug-status");
 const profileError = document.querySelector("#profile-error");
 const toast = document.querySelector("#profile-toast");
 let saved = null;
-let coverUrl = null; // sampul tersimpan di server (diunggah langsung, terpisah dari tombol Simpan profil)
+// Foto sampul & avatar tersimpan di server — diunggah langsung, terpisah dari tombol "Simpan profil".
+const imageUrls = { cover: null, avatar: null };
 const cover = {
-  file: document.querySelector("#cover-file"),
-  pick: document.querySelector("#cover-pick"),
-  remove: document.querySelector("#cover-remove"),
   preview: document.querySelector("#cover-preview"),
   image: document.querySelector("#cover-image"),
   empty: document.querySelector("#cover-empty"),
-  status: document.querySelector("#cover-status"),
   mini: document.querySelector("#mini-cover"),
 };
+const avatarBoxes = [document.querySelector("#avatar-preview"), document.querySelector("#mini-avatar")];
 
 /** Samakan bentuk data server (null) dengan nilai form (string kosong) supaya deteksi perubahan akurat. */
 function normalize(profile) {
@@ -86,7 +83,6 @@ function renderPreview(profile) {
   const initials = profile.avatar_initials || initialsFrom(name);
   document.querySelectorAll('[data-preview="channel"]').forEach((el) => { el.textContent = name; });
   document.querySelectorAll('[data-preview="initials"]').forEach((el) => { el.textContent = initials; });
-  document.querySelector("#avatar-preview").textContent = initials;
   document.querySelector('[data-preview="role"]').textContent = ROLE_LABELS[profile.main_role] || "—";
   document.querySelector('[data-preview="schedule"]').textContent = profile.live_schedule || "—";
   const tagline = document.querySelector('[data-preview="tagline"]');
@@ -98,63 +94,99 @@ function renderPreview(profile) {
   document.querySelector("#avatar-preview").style.background = profile.profile_accent;
   document.querySelector("#channel-name-count").textContent = fields.channel_name.value.length;
   renderCover(profile.cover_position);
+  renderAvatar();
 }
 
 /** Sampul di blok pengaturan & pratinjau halaman publik, dengan fokus (atas/tengah/bawah) yang dipilih. */
 function renderCover(position) {
+  const url = imageUrls.cover;
   [cover.preview, cover.mini].forEach((el) => {
     el.classList.remove("is-top", "is-center", "is-bottom");
     el.classList.add(`is-${position || "center"}`);
   });
-  cover.image.hidden = !coverUrl;
-  cover.empty.hidden = Boolean(coverUrl);
-  cover.remove.hidden = !coverUrl;
-  cover.mini.hidden = !coverUrl;
-  if (coverUrl) {
-    cover.image.src = coverUrl;
-    cover.mini.querySelector("img").src = coverUrl;
+  cover.image.hidden = !url;
+  cover.empty.hidden = Boolean(url);
+  cover.mini.hidden = !url;
+  if (url) {
+    cover.image.src = url;
+    cover.mini.querySelector("img").src = url;
   }
 }
 
-function setCoverStatus(message, isError = false) {
-  cover.status.textContent = message;
-  cover.status.classList.toggle("is-error", isError);
+/** Avatar: foto bila ada, kalau tidak kotak inisial + warna aksen (teks inisial diisi renderPreview). */
+function renderAvatar() {
+  const url = imageUrls.avatar;
+  avatarBoxes.forEach((box) => {
+    const img = box.querySelector("img");
+    img.hidden = !url;
+    if (url) img.src = url;
+    box.querySelector('[data-preview="initials"]').hidden = Boolean(url);
+  });
 }
 
-cover.pick.addEventListener("click", () => cover.file.click());
+/**
+ * Tombol unggah/hapus gambar profil (sampul & avatar): validasi tipe & ukuran di klien, unggah langsung ke
+ * /api/profile/{kind}, lalu perbarui pratinjau dari URL yang dikembalikan server.
+ */
+function setupImageUpload({ kind, field, maxBytes, maxLabel, noun, confirmText }) {
+  const el = {
+    file: document.querySelector(`#${kind}-file`),
+    pick: document.querySelector(`#${kind}-pick`),
+    remove: document.querySelector(`#${kind}-remove`),
+    status: document.querySelector(`#${kind}-status`),
+  };
+  const setStatus = (message, isError = false) => {
+    el.status.textContent = message;
+    el.status.classList.toggle("is-error", isError);
+  };
+  const apply = (data, message) => {
+    imageUrls[kind] = data[`${kind}_url`] || null;
+    el.remove.hidden = !imageUrls[kind];
+    setStatus("");
+    renderPreview(readForm());
+    if (message) showToast(message);
+  };
 
-cover.file.addEventListener("change", async () => {
-  const file = cover.file.files[0];
-  cover.file.value = "";
-  if (!file) return;
-  if (!COVER_TYPES.includes(file.type)) return setCoverStatus("Format gambar harus JPG, PNG, atau WEBP.", true);
-  if (file.size > COVER_MAX_BYTES) return setCoverStatus("Gambar maksimal 5 MB.", true);
+  el.pick.addEventListener("click", () => el.file.click());
 
-  const body = new FormData();
-  body.append("cover", file);
-  cover.pick.disabled = true;
-  setCoverStatus("Mengunggah sampul…");
-  const result = await MQApi.upload("/api/profile/cover", body);
-  cover.pick.disabled = false;
+  el.file.addEventListener("change", async () => {
+    const file = el.file.files[0];
+    el.file.value = "";
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) return setStatus("Format gambar harus JPG, PNG, atau WEBP.", true);
+    if (file.size > maxBytes) return setStatus(`${noun} maksimal ${maxLabel}.`, true);
 
-  if (!result.ok) return setCoverStatus(MQApi.firstError(result, "Gagal mengunggah sampul."), true);
-  coverUrl = result.data.cover_url;
-  setCoverStatus("");
-  renderCover(readForm().cover_position);
-  showToast(result.message || "Foto sampul disimpan.");
+    const body = new FormData();
+    body.append(field, file);
+    el.pick.disabled = true;
+    setStatus(`Mengunggah ${noun.toLowerCase()}…`);
+    const result = await MQApi.upload(`/api/profile/${kind}`, body);
+    el.pick.disabled = false;
+
+    if (!result.ok) return setStatus(MQApi.firstError(result, `Gagal mengunggah ${noun.toLowerCase()}.`), true);
+    apply(result.data, result.message || `${noun} disimpan.`);
+  });
+
+  el.remove.addEventListener("click", async () => {
+    if (!window.confirm(confirmText)) return;
+    el.remove.disabled = true;
+    const result = await MQApi.del(`/api/profile/${kind}`);
+    el.remove.disabled = false;
+
+    if (!result.ok) return setStatus(MQApi.firstError(result, `Gagal menghapus ${noun.toLowerCase()}.`), true);
+    apply(result.data, result.message || `${noun} dihapus.`);
+  });
+
+  return { apply };
+}
+
+const coverUpload = setupImageUpload({
+  kind: "cover", field: "cover", maxBytes: 5 * 1024 * 1024, maxLabel: "5 MB", noun: "Foto sampul",
+  confirmText: "Hapus foto sampul? Halaman penonton akan tampil tanpa banner.",
 });
-
-cover.remove.addEventListener("click", async () => {
-  if (!window.confirm("Hapus foto sampul? Halaman penonton akan tampil tanpa banner.")) return;
-  cover.remove.disabled = true;
-  const result = await MQApi.del("/api/profile/cover");
-  cover.remove.disabled = false;
-
-  if (!result.ok) return setCoverStatus(MQApi.firstError(result, "Gagal menghapus sampul."), true);
-  coverUrl = null;
-  setCoverStatus("");
-  renderCover(readForm().cover_position);
-  showToast(result.message || "Foto sampul dihapus.");
+const avatarUpload = setupImageUpload({
+  kind: "avatar", field: "avatar", maxBytes: 2 * 1024 * 1024, maxLabel: "2 MB", noun: "Foto avatar",
+  confirmText: "Hapus foto avatar? Avatar kembali ke inisial channel.",
 });
 
 function update() {
@@ -262,8 +294,9 @@ tabs.forEach((tab, index) => {
     return;
   }
 
-  coverUrl = result.data.cover_url || null;
   saved = normalize(result.data);
   fillForm(saved);
+  coverUpload.apply(result.data);
+  avatarUpload.apply(result.data);
   update();
 })();

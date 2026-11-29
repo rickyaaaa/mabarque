@@ -30,8 +30,12 @@
                 @endforeach
             </nav>
             <div class="lp-header-actions">
-                <a class="lp-text-link" href="{{ route('login', absolute: false) }}">Masuk</a>
-                <a class="lp-button lp-primary" href="{{ route('signup', absolute: false) }}">Daftar akses</a>
+                @auth
+                    <a class="lp-button lp-primary" href="{{ auth()->user()->homePath() }}">{{ auth()->user()->homeLabel() }}</a>
+                @else
+                    <a class="lp-text-link" href="{{ route('login', absolute: false) }}">Masuk</a>
+                    <a class="lp-button lp-primary" href="{{ route('signup', absolute: false) }}">Daftar akses</a>
+                @endauth
             </div>
             <nav class="lp-nav lp-nav-mobile" aria-label="Navigasi utama">
                 @foreach ($links as $href => $label)
@@ -47,7 +51,11 @@
                 <h1 id="hero-title">Kelola giliran <mark>mabar VIP</mark> dan sisa game dalam satu dashboard</h1>
                 <p>Atur paket mabar Mobile Legends, pilih siapa yang main berikutnya, dan bagikan satu link supaya viewer bisa cek antreannya sendiri.</p>
                 <div class="lp-actions">
-                    <a class="lp-button lp-primary" href="{{ route('signup', absolute: false) }}">Daftar akses @include('partials.icon', ['name' => 'arrow-right', 'size' => 18])</a>
+                    @auth
+                        <a class="lp-button lp-primary" href="{{ auth()->user()->homePath() }}">{{ auth()->user()->homeLabel() }} @include('partials.icon', ['name' => 'arrow-right', 'size' => 18])</a>
+                    @else
+                        <a class="lp-button lp-primary" href="{{ route('signup', absolute: false) }}">Daftar akses @include('partials.icon', ['name' => 'arrow-right', 'size' => 18])</a>
+                    @endauth
                     <a class="lp-button" href="#cara-kerja">Lihat cara kerja</a>
                 </div>
                 <p class="lp-access-note">Akses private alpha aktif setelah disetujui admin.</p>
@@ -262,8 +270,12 @@
             <div class="lp-close-panel">
                 <div><h2 id="close-title">Siapkan antrean untuk live berikutnya</h2><p>Daftar akses Mabarku untuk mengatur paket, giliran main, dan sisa game dari satu dashboard.</p></div>
                 <div class="lp-close-actions">
-                    <a class="lp-button lp-dark" href="{{ route('signup', absolute: false) }}">Daftar akses @include('partials.icon', ['name' => 'arrow-right', 'size' => 18])</a>
-                    <a class="lp-text-link" href="{{ route('login', absolute: false) }}">Sudah punya akun? Masuk</a>
+                    @auth
+                        <a class="lp-button lp-dark" href="{{ auth()->user()->homePath() }}">{{ auth()->user()->homeLabel() }} @include('partials.icon', ['name' => 'arrow-right', 'size' => 18])</a>
+                    @else
+                        <a class="lp-button lp-dark" href="{{ route('signup', absolute: false) }}">Daftar akses @include('partials.icon', ['name' => 'arrow-right', 'size' => 18])</a>
+                        <a class="lp-text-link" href="{{ route('login', absolute: false) }}">Sudah punya akun? Masuk</a>
+                    @endauth
                 </div>
             </div>
         </section>
@@ -279,8 +291,12 @@
                 @foreach ($links as $href => $label)
                     <a href="{{ $href }}">{{ $label }}</a>
                 @endforeach
-                <a href="{{ route('login', absolute: false) }}">Masuk</a>
-                <a href="{{ route('signup', absolute: false) }}">Daftar akses</a>
+                @auth
+                    <a href="{{ auth()->user()->homePath() }}">{{ auth()->user()->homeLabel() }}</a>
+                @else
+                    <a href="{{ route('login', absolute: false) }}">Masuk</a>
+                    <a href="{{ route('signup', absolute: false) }}">Daftar akses</a>
+                @endauth
             </nav>
         </div>
     </footer>
