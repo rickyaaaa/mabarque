@@ -89,7 +89,7 @@ function renderPreview(profile) {
   tagline.textContent = profile.tagline;
   tagline.hidden = !profile.tagline;
   const previewUrl = document.querySelector("#preview-url");
-  previewUrl.textContent = `${previewUrl.dataset.publicDomain || "mabarku.id"}/${profile.slug || "…"}`;
+  previewUrl.textContent = `${previewUrl.dataset.publicDomain || "mabarku.my.id"}/${profile.slug || "…"}`;
   document.querySelector(".preview-panel").style.setProperty("--profile-accent", profile.profile_accent);
   document.querySelector("#avatar-preview").style.background = profile.profile_accent;
   document.querySelector("#channel-name-count").textContent = fields.channel_name.value.length;

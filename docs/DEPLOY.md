@@ -60,7 +60,7 @@ Nilai penting untuk produksi:
 
 ```dotenv
 APP_NAME=Mabarku
-PUBLIC_DOMAIN=mabarku.id        # teks domain di link publik streamer
+PUBLIC_DOMAIN=mabarku.my.id        # teks domain di link publik streamer
 APP_ENV=production
 APP_DEBUG=false                  # WAJIB false: kalau true, error menampilkan stack trace & path server
 APP_URL=https://DOMAINKAMU
