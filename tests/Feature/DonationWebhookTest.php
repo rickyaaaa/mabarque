@@ -12,6 +12,7 @@ use App\Services\PlatformConnectionHealthService;
 use App\Services\Webhooks\SaweriaAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tests\Concerns\SendsProviderWebhooks;
 use Tests\TestCase;
@@ -662,24 +663,33 @@ class DonationWebhookTest extends TestCase
         Http::fake();
         $service = app(PlatformConnectionHealthService::class);
 
-        foreach (['http://127.0.0.1/admin', 'http://169.254.169.254/latest/meta-data', 'http://10.0.0.5/', 'ftp://example.test/x'] as $url) {
-            $this->saweria->forceFill(['webhook_url' => $url])->save();
+        // Yang diuji adalah endpoint aktif (dari APP_URL); root internal/tidak valid tetap ditolak tanpa request.
+        foreach (['http://127.0.0.1', 'http://169.254.169.254', 'http://10.0.0.5', 'ftp://example.test'] as $root) {
+            URL::forceRootUrl($root);
             $checked = $service->check($this->saweria);
 
-            $this->assertSame('error', $checked->status, $url);
+            $this->assertSame('error', $checked->status, $root);
         }
 
         Http::assertNothingSent();
     }
 
-    public function test_connection_health_check_calls_public_endpoint(): void
+    public function test_connection_health_check_calls_the_current_endpoint_not_the_stale_stored_url(): void
     {
-        Http::fake(['*' => Http::response('', 200)]);
-        $this->saweria->forceFill(['webhook_url' => 'https://93.184.215.14/hook'])->save();
+        Http::fake(['*' => Http::response('', 405)]); // endpoint webhook hanya menerima POST → HEAD dijawab 405 = hidup
+        URL::forceRootUrl('https://93.184.215.14');
+        URL::forceScheme('https'); // request tes berjalan di http; di production APP_URL & request sama-sama https
+        // Kolom tersimpan masih domain lama (mis. setelah pindah domain) — harus diabaikan.
+        $this->saweria->forceFill(['webhook_url' => "https://domain-lama.example/api/webhooks/donations/saweria/{$this->saweria->id}"])->save();
 
         $this->actingAs($this->streamer)
             ->postJson("/api/platform-connections/{$this->saweria->id}/test")
             ->assertOk()
-            ->assertJsonPath('data.status', 'active');
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.last_error', null);
+
+        Http::assertSent(fn ($request) => $request->method() === 'HEAD'
+            && $request->url() === "https://93.184.215.14/api/webhooks/donations/saweria/{$this->saweria->id}");
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'domain-lama'));
     }
 }

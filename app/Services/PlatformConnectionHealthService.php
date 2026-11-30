@@ -7,9 +7,16 @@ use Illuminate\Support\Facades\Http;
 
 class PlatformConnectionHealthService
 {
+    public function __construct(private readonly PlatformConnectionService $connections) {}
+
+    /**
+     * Uji endpoint webhook yang AKTIF — URL yang dihitung dari APP_URL dan ditampilkan di halaman Donasi —
+     * bukan kolom webhook_url yang tersimpan: kolom itu bisa basi (mis. masih domain lama setelah pindah domain).
+     */
     public function check(PlatformConnection $connection): PlatformConnection
     {
-        $blocked = $this->blockedReason((string) $connection->webhook_url);
+        $url = $this->connections->webhookEndpoint($connection);
+        $blocked = $this->blockedReason($url);
 
         if ($blocked !== null) {
             $status = 'error';
@@ -20,7 +27,7 @@ class PlatformConnectionHealthService
                     ->connectTimeout(3)
                     ->withoutRedirecting() // redirect bisa membelokkan request ke alamat internal
                     ->acceptJson()
-                    ->head($connection->webhook_url);
+                    ->head($url);
 
                 $status = $response->successful() || $response->status() === 405 ? 'active' : 'error';
                 $error = $status === 'active' ? null : "Endpoint merespons HTTP {$response->status()}";
