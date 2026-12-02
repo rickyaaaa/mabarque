@@ -27,7 +27,9 @@ class ResetStreamerPassword extends Notification implements ShouldQueue
 
     public function resetUrl(User $notifiable): string
     {
-        return url('/forgot-password').'?'.http_build_query([
+        // Selalu dari APP_URL, bukan header Host request: link berisi token tidak boleh bisa dibelokkan
+        // ke domain lain lewat Host palsu (password reset poisoning).
+        return rtrim((string) config('app.url'), '/').'/forgot-password?'.http_build_query([
             'token' => $this->token,
             'email' => $notifiable->getEmailForPasswordReset(),
         ]);

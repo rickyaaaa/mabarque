@@ -16,6 +16,16 @@ return Application::configure(basePath: dirname(__DIR__))
         // Dashboard memanggil /api dari domain yang sama memakai session + cookie (Sanctum SPA auth).
         $middleware->statefulApi();
 
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
+        // Sesi lain ikut keluar saat password diganti (reset password). Untuk /api, Sanctum menjalankan
+        // AuthenticateSession sendiri (config/sanctum.php). Bekerja dengan driver sesi apa pun — produksi memakai "file".
+        $middleware->web(append: [
+            \Illuminate\Session\Middleware\AuthenticateSession::class,
+            \App\Http\Middleware\LogoutDeactivatedAccounts::class,
+        ]);
+        $middleware->api(append: [\App\Http\Middleware\LogoutDeactivatedAccounts::class]);
+
         // Webhook provider donasi datang dari server luar tanpa CSRF token; keamanannya lewat signature HMAC.
         $middleware->validateCsrfTokens(except: ['api/webhooks/*']);
 

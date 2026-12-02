@@ -36,6 +36,9 @@ class DonationWebhookService
 {
     private const SAMPLE_MAX_BYTES = 16384;
 
+    /** Batas payload kiriman TAK terverifikasi yang ditulis ke jurnal (kiriman sah tetap utuh). */
+    private const UNVERIFIED_JOURNAL_BYTES = 4096;
+
     public function __construct(
         private readonly DonationQueueService $queueService,
         private readonly ProviderAdapters $adapters,
@@ -266,6 +269,12 @@ class DonationWebhookService
     private function journal(PlatformConnection $connection, array $sample, bool $verified): void
     {
         try {
+            // Kiriman tanpa kredensial benar bisa datang dari siapa saja yang menebak URL (ID koneksi berurutan):
+            // simpan potongannya saja supaya jurnal tidak bisa dipakai memenuhi disk hosting.
+            if (! $verified) {
+                $sample = $this->trimmed($sample);
+            }
+
             $line = json_encode([
                 'received_at' => $sample['received_at'],
                 'platform_connection_id' => $connection->id,
@@ -281,6 +290,26 @@ class DonationWebhookService
         } catch (Throwable $exception) {
             report($exception);
         }
+    }
+
+    /** Sampel berukuran wajar: payload besar diganti cuplikan + ukuran aslinya, header dipotong per nilai. */
+    private function trimmed(array $sample): array
+    {
+        $sample['headers'] = array_map(
+            fn ($value) => is_string($value) ? Str::limit($value, 512) : $value,
+            array_slice($sample['headers'] ?? [], 0, 40, true),
+        );
+
+        $payload = (string) json_encode($sample['payload'] ?? [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+        if (strlen($payload) > self::UNVERIFIED_JOURNAL_BYTES) {
+            $sample['payload'] = [
+                '_truncated' => true,
+                '_bytes' => strlen($payload),
+                '_preview' => mb_strcut($payload, 0, self::UNVERIFIED_JOURNAL_BYTES),
+            ];
+        }
+
+        return $sample;
     }
 
     public static function journalPath(CarbonInterface $date): string

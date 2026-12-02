@@ -168,4 +168,55 @@ class AuthFlowTest extends TestCase
         $this->postJson('/api/auth/login', ['email' => 'andra@example.com', 'password' => 'password123'])->assertUnprocessable();
         $this->postJson('/api/auth/login', ['email' => 'andra@example.com', 'password' => 'BaruSekali9'])->assertOk();
     }
+
+    /** Link berisi token reset dibuat dari APP_URL, bukan dari header Host request yang bisa dipalsukan. */
+    public function test_reset_link_uses_app_url_not_request_host(): void
+    {
+        Notification::fake();
+        config(['app.url' => 'https://mabarku.test']);
+        $user = User::factory()->create(['email' => 'andra@example.com']);
+
+        $this->withHeaders(['Host' => 'evil.example'])
+            ->postJson('http://evil.example/api/auth/forgot-password', ['email' => 'andra@example.com'])->assertOk();
+
+        Notification::assertSentTo($user, ResetStreamerPassword::class, fn (ResetStreamerPassword $notification) => str_starts_with($notification->resetUrl($user), 'https://mabarku.test/forgot-password?token='));
+    }
+
+    /** Sesi yang dibuka sebelum password diganti ikut keluar (berlaku juga untuk driver sesi "file"). */
+    public function test_sessions_opened_before_a_password_change_are_logged_out(): void
+    {
+        $user = User::factory()->create();
+
+        // Hash password lama tersimpan di sesi; password sekarang sudah berbeda (mis. setelah reset).
+        $this->actingAs($user)->withSession(['password_hash_web' => 'hash-password-lama'])
+            ->get('/account')->assertRedirect('/login');
+        $this->assertGuest('web');
+
+        $this->actingAs($user)->withSession(['password_hash_web' => 'hash-password-lama'])
+            ->withHeaders($this->spa)->getJson('/api/auth/me')->assertUnauthorized();
+
+        // Sesi yang masih cocok tetap jalan.
+        $this->actingAs($user->refresh())->withSession([])->get('/account')->assertOk();
+    }
+
+    /** Akun yang dinonaktifkan admin langsung keluar, juga dari sesi yang sudah terbuka. */
+    public function test_deactivated_account_is_logged_out_of_open_sessions(): void
+    {
+        $user = User::factory()->inactive()->create();
+
+        $this->actingAs($user)->get('/account')->assertRedirect('/login');
+        $this->assertGuest('web');
+
+        $this->actingAs($user)->withHeaders($this->spa)->putJson('/api/profile', ['channel_name' => 'Masih Bisa?'])->assertUnauthorized();
+        $this->assertNotSame('Masih Bisa?', $user->refresh()->channel_name);
+    }
+
+    public function test_responses_carry_security_headers(): void
+    {
+        $this->get('/login')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeaderMissing('X-Powered-By');
+    }
 }

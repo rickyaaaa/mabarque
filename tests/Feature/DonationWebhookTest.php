@@ -557,6 +557,28 @@ class DonationWebhookTest extends TestCase
         $this->assertSame(Donation::sole()->id, $delivery->donation_id);
     }
 
+    /** Kiriman tanpa kredensial benar hanya dicatat potongannya: jurnal tidak bisa dipakai memenuhi disk. */
+    public function test_unverified_delivery_is_journaled_truncated_while_verified_stays_whole(): void
+    {
+        $big = array_merge($this->saweriaPayload('sw-big', 'Penyusup', 15000), ['message' => str_repeat('A', 200_000)]);
+
+        $this->sendSaweria($this->saweria, $big, 'kunci-salah')->assertUnauthorized();
+
+        $journal = file(\App\Services\DonationWebhookService::journalPath(now()), FILE_IGNORE_NEW_LINES);
+        $this->assertCount(1, $journal);
+        $this->assertLessThan(10_000, strlen($journal[0]));
+        $entry = json_decode($journal[0], true);
+        $this->assertFalse($entry['verified']);
+        $this->assertTrue($entry['payload']['_truncated']);
+        $this->assertGreaterThan(200_000, $entry['payload']['_bytes']);
+
+        $this->sendSaweria($this->saweria, $big, self::KEY)->assertSuccessful();
+
+        $journal = file(\App\Services\DonationWebhookService::journalPath(now()), FILE_IGNORE_NEW_LINES);
+        $this->assertSame('sw-big', json_decode($journal[1], true)['payload']['id']);
+        $this->assertGreaterThan(200_000, strlen($journal[1]));
+    }
+
     public function test_replay_command_is_idempotent_and_recovers_from_journal(): void
     {
         $this->openLiveSession();

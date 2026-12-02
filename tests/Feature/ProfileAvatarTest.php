@@ -83,8 +83,8 @@ class ProfileAvatarTest extends TestCase
 
         $this->streamer->forceFill(['beta_status' => User::BETA_INACTIVE])->save();
         $this->get("/api/channels/coldw/avatar/{$file}")->assertNotFound();
-        // Akun nonaktif: URL tidak diberikan supaya halaman Akun tidak menampilkan gambar rusak.
-        $this->actingAs($this->streamer->refresh())->get('/account')->assertOk()->assertDontSee('/avatar/', false)->assertSee('CW');
+        // Akun nonaktif langsung dikeluarkan dari sesinya (LogoutDeactivatedAccounts), jadi halaman Akun tidak terbuka lagi.
+        $this->actingAs($this->streamer->refresh())->get('/account')->assertRedirect('/login');
     }
 
     public function test_pages_show_the_photo_when_present_and_initials_otherwise(): void
