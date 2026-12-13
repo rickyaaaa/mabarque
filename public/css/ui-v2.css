@@ -525,9 +525,24 @@ body.ui-v2 .bg-image-actions .button { display: inline-flex; align-items: center
 .ui-v2 .qb-turn-score-label { display: grid; gap: 2px; font-size: 14px; font-weight: 800; }
 .ui-v2 .qb-turn-score-label small { color: var(--v-muted); font-size: 12px; font-weight: 500; }
 .ui-v2 .qb-turn-score .qb-score-grid { flex: 0 1 380px; padding: 0; }
+/* "Atur skor": ketik skor langsung (skor tantangan lintas live bisa ratusan) */
+.ui-v2 .qb-score-edit { display: inline-flex; justify-self: start; align-items: center; gap: 5px; min-height: 32px; margin-top: 4px; padding: 0 10px; color: var(--v-ink); background: var(--v-panel); border: 2px solid var(--v-line); box-shadow: 2px 2px 0 var(--v-line); font: 700 12px "Inter", sans-serif; cursor: pointer; }
+.ui-v2 .qb-score-edit:active { transform: translate(2px, 2px); box-shadow: none; }
+.ui-v2 .qb-score-form { display: grid; flex: 0 1 420px; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ui-v2 .qb-score-field { display: grid; align-content: start; gap: 4px; }
+.ui-v2 .qb-score-field label { font-size: 12px; font-weight: 800; }
+.ui-v2 .qb-score-field input { width: 100%; min-height: 48px; padding: 0 12px; color: var(--v-ink); background: var(--v-sunk); border: 2px solid var(--v-line); border-left-width: 8px; font: 800 22px "Inter", sans-serif; font-variant-numeric: tabular-nums; }
+.ui-v2 .qb-score-field.is-win input { border-left-color: var(--v-accent); }
+.ui-v2 .qb-score-field.is-lose input { border-left-color: var(--v-danger); }
+.ui-v2 .qb-score-field input:focus { background: var(--v-panel); outline: 3px solid var(--v-accent); outline-offset: 1px; }
+.ui-v2 .qb-score-field input.is-invalid { background: var(--v-danger-soft); border-color: var(--v-danger); }
+.ui-v2 .qb-score-field .form-error { margin: 0; padding: 4px 8px; font-size: 12px; }
+.ui-v2 .qb-score-form-actions { display: flex; grid-column: 1 / -1; gap: 8px; }
+.ui-v2 .qb-score-form-actions .qb-btn { min-height: 44px; }
 @media (max-width: 640px) {
   .ui-v2 .qb-turn-score { padding: 0 12px 12px; }
-  .ui-v2 .qb-turn-score .qb-score-grid { flex: 1 1 100%; }
+  .ui-v2 .qb-turn-score .qb-score-grid, .ui-v2 .qb-score-form { flex: 1 1 100%; }
+  .ui-v2 .qb-score-form-actions .qb-btn { flex: 1; justify-content: center; }
 }
 
 body.ui-v2 .control-group-title { margin: 22px 0 4px; padding-top: 16px; border-top: 2px solid var(--v-rule); font-size: 15px; font-weight: 800; letter-spacing: -.01em; }

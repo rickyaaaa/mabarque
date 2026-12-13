@@ -112,7 +112,32 @@
                 {{-- Skor sesi di kotak yang sama dengan party: catat Menang/Kalah tanpa pindah panel. --}}
                 @if ($isLive)
                     <div class="qb-score qb-turn-score" role="group" aria-labelledby="qb-score-title">
-                        <span class="qb-turn-score-label" id="qb-score-title">Skor sesi <small>hanya skor, sisa game tidak berkurang</small></span>
+                        <span class="qb-turn-score-label" id="qb-score-title">Skor sesi <small>hanya skor, sisa game tidak berkurang</small>
+                            @unless ($editingScore)
+                                <button class="qb-score-edit" type="button" wire:click="openScoreEditor" title="Ketik skor langsung, mis. melanjutkan skor dari live sebelumnya">@include('partials.icon', ['name' => 'pencil', 'size' => 14]) Atur skor</button>
+                            @endunless
+                        </span>
+                        @if ($editingScore)
+                            {{-- Ketik skor langsung: Enter simpan, Esc batal. --}}
+                            <form class="qb-score-form" wire:submit="saveScore" wire:keydown.escape="closeScoreEditor" x-data x-init="$nextTick(() => { $refs.wins.focus(); $refs.wins.select() })">
+                                <div class="qb-score-field is-win">
+                                    <label for="qb-score-wins">Menang</label>
+                                    <input id="qb-score-wins" x-ref="wins" type="number" inputmode="numeric" min="0" max="{{ \App\Services\QueueService::MAX_SCORE }}" step="1"
+                                           wire:model="scoreWins" @class(['is-invalid' => $errors->has('scoreWins')]) autocomplete="off" />
+                                    @error('scoreWins') <p class="form-error" role="alert">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="qb-score-field is-lose">
+                                    <label for="qb-score-losses">Kalah</label>
+                                    <input id="qb-score-losses" type="number" inputmode="numeric" min="0" max="{{ \App\Services\QueueService::MAX_SCORE }}" step="1"
+                                           wire:model="scoreLosses" @class(['is-invalid' => $errors->has('scoreLosses')]) autocomplete="off" />
+                                    @error('scoreLosses') <p class="form-error" role="alert">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="qb-score-form-actions">
+                                    <button class="qb-btn is-accent" type="submit">@include('partials.icon', ['name' => 'check']) Simpan</button>
+                                    <button class="qb-btn is-quiet" type="button" wire:click="closeScoreEditor">Batal</button>
+                                </div>
+                            </form>
+                        @else
                         <div class="qb-score-grid">
                             <div class="qb-score-cell is-win">
                                 <button class="qb-score-add" type="button" wire:click="addScore('win')" title="Tambah menang (tidak mengurangi sisa game)">@include('partials.icon', ['name' => 'trophy']) Menang <strong>{{ $session->wins }}</strong></button>
@@ -123,6 +148,7 @@
                                 <button class="qb-icon-btn" type="button" wire:click="undoScore('lose')" @disabled($session->losses < 1) aria-label="Koreksi: kurangi kalah">@include('partials.icon', ['name' => 'minus', 'size' => 14])</button>
                             </div>
                         </div>
+                        @endif
                     </div>
                 @endif
 

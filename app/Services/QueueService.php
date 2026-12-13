@@ -314,6 +314,29 @@ class QueueService
         return $session;
     }
 
+    /** Batas skor yang bisa diketik streamer (skor tantangan lintas live bisa ratusan). */
+    public const MAX_SCORE = 9999;
+
+    /**
+     * Atur skor Win/Lose langsung ke angka tertentu, mis. melanjutkan skor tantangan dari live sebelumnya
+     * tanpa menekan +1 ratusan kali. Hanya skor; sisa game pemain tidak berubah.
+     */
+    public function setScore(LiveSession $session, int $wins, int $losses): LiveSession
+    {
+        foreach ([$wins, $losses] as $value) {
+            if ($value < 0 || $value > self::MAX_SCORE) {
+                throw new InvalidArgumentException('Skor harus angka 0–'.self::MAX_SCORE.'.');
+            }
+        }
+
+        return DB::transaction(function () use ($session, $wins, $losses): LiveSession {
+            $session->refresh();
+            $session->forceFill(['wins' => $wins, 'losses' => $losses])->save();
+
+            return $session;
+        });
+    }
+
     /**
      * Pilih pemain untuk "Next game" secara manual (maks sebanyak slot party). Saat party diisi,
      * pilihan manual diambil duluan sebelum urutan otomatis.

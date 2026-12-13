@@ -91,6 +91,14 @@ class QueueBoard extends Component
     /** Pemain party yang ditandai MVP untuk game yang sedang berjalan. */
     public ?int $mvpId = null;
 
+    /** Form "Atur skor": skor Win/Lose diketik langsung (mis. melanjutkan skor tantangan dari live sebelumnya). */
+    public bool $editingScore = false;
+
+    /** String, bukan int: Livewire mengubah input kosong jadi 0 untuk properti int, padahal kosong harus ditolak. */
+    public string $scoreWins = '0';
+
+    public string $scoreLosses = '0';
+
     /** Pemain yang dicentang untuk aksi massal (hapus / offline / siap). */
     public array $selected = [];
 
@@ -523,6 +531,42 @@ class QueueBoard extends Component
             $session = $queueService->adjustScore($this->session, $result === 'lose' ? 'lose' : 'win', -1);
 
             return "Skor dikoreksi: {$session->wins}–{$session->losses}.";
+        });
+    }
+
+    public function openScoreEditor(): void
+    {
+        $this->session->refresh();
+        $this->resetErrorBag(['scoreWins', 'scoreLosses']);
+        $this->scoreWins = (string) (int) $this->session->wins;
+        $this->scoreLosses = (string) (int) $this->session->losses;
+        $this->editingScore = true;
+    }
+
+    public function closeScoreEditor(): void
+    {
+        $this->resetErrorBag(['scoreWins', 'scoreLosses']);
+        $this->editingScore = false;
+    }
+
+    /** Simpan skor yang diketik. Sama seperti tombol +1/−1: hanya saat sesi live aktif. */
+    public function saveScore(QueueService $queueService): void
+    {
+        $max = QueueService::MAX_SCORE;
+        $validated = $this->validate([
+            'scoreWins' => ['required', 'integer', "between:0,{$max}"],
+            'scoreLosses' => ['required', 'integer', "between:0,{$max}"],
+        ], [
+            'required' => 'Isi angkanya (boleh 0).',
+            'integer' => 'Pakai angka bulat tanpa titik/koma.',
+            'between' => "Angka 0–{$max}.",
+        ]);
+
+        $this->attemptLive(function () use ($queueService, $validated): string {
+            $session = $queueService->setScore($this->session, (int) $validated['scoreWins'], (int) $validated['scoreLosses']);
+            $this->editingScore = false;
+
+            return "Skor diatur: {$session->wins}–{$session->losses}.";
         });
     }
 
